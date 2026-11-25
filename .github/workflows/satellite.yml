@@ -72,6 +72,10 @@ jobs:
           EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
           EUMETSAT_CONSUMER_SECRET: ${{ secrets.EUMETSAT_CONSUMER_SECRET }}
         run: python amv_nowcast.py --out "$GITHUB_WORKSPACE/site"
+      - name: Global IR Satellite Mosaic (GOES-East, GOES-West, Meteosat, Himawari-9)
+        continue-on-error: true
+        working-directory: atmos/pipeline
+        run: python global_sat.py --out "$GITHUB_WORKSPACE/site"
       - name: Anything to publish
         id: check
         run: |
