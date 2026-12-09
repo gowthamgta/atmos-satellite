@@ -7,10 +7,11 @@ name: satellite
 # git, so this repository does not grow; each run fetches back what is live, adds the newest frames and deploys the whole folder again.
 # The code is Atmos's pipeline (satellite_restore.py, satellite_bt.py, himawari_bt.py), checked out at each run.
 #
-# Started every 10 minutes by cron-job.org through the API (workflow_dispatch) only; GitHub's own schedule is not used (it ran late
-# or not at all when GitHub was busy).
+# Started every 10 minutes by cron-job.org through the API (workflow_dispatch), with a 15-minute GitHub schedule fallback.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
 
 concurrency:
   group: pages
@@ -52,6 +53,7 @@ jobs:
         run: python satellite_restore.py --base "https://gowthamgta.github.io/atmos-satellite/" --out "$GITHUB_WORKSPACE/site"
       - name: Brightness temperatures and our own pictures (Meteosat)
         continue-on-error: true      # Himawari is still published when the Data Store refuses
+        timeout-minutes: 5
         working-directory: atmos/pipeline
         env:
           EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
@@ -59,14 +61,17 @@ jobs:
         run: python satellite_bt.py --out "$GITHUB_WORKSPACE/site" --pictures --global-cache "$RUNNER_TEMP/msg_disk.npz"
       - name: Brightness temperatures (Himawari-9)
         continue-on-error: true
+        timeout-minutes: 5
         working-directory: atmos/pipeline
         run: python himawari_bt.py --out "$GITHUB_WORKSPACE/site"
       - name: Our own pictures (Himawari-9 true colour, sandwich, convection, night microphysics, data pack)
         continue-on-error: true
+        timeout-minutes: 5
         working-directory: atmos/pipeline
         run: python himawari_rgb.py --out "$GITHUB_WORKSPACE/site"
       - name: Global HD Satellite Mosaic (Meteosat-9, Himawari-9, GOES-18, GOES-19)
         continue-on-error: true
+        timeout-minutes: 8
         working-directory: atmos/pipeline
         run: python global_sat.py --out "$GITHUB_WORKSPACE/site" --msg-cache "$RUNNER_TEMP/msg_disk.npz"
       - name: Anything to publish
