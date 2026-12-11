@@ -42,7 +42,7 @@ jobs:
       - run: pip install -r atmos/pipeline/requirements-satellite.txt
       - name: Tests
         working-directory: atmos/pipeline
-        run: python -m pytest -q tests/test_satellite_bt.py tests/test_himawari_bt.py tests/test_satellite_restore.py tests/test_himawari_rgb.py tests/test_global_sat.py
+        run: python -m pytest -q tests/test_satellite_bt.py tests/test_himawari_bt.py tests/test_satellite_restore.py tests/test_himawari_rgb.py
       # pyspectral's Rayleigh tables for true colour (downloaded once, then kept)
       - uses: actions/cache@v4
         with:
@@ -58,7 +58,7 @@ jobs:
         env:
           EUMETSAT_CONSUMER_KEY: ${{ secrets.EUMETSAT_CONSUMER_KEY }}
           EUMETSAT_CONSUMER_SECRET: ${{ secrets.EUMETSAT_CONSUMER_SECRET }}
-        run: python satellite_bt.py --out "$GITHUB_WORKSPACE/site" --pictures --global-cache "$RUNNER_TEMP/msg_disk.npz"
+        run: python satellite_bt.py --out "$GITHUB_WORKSPACE/site" --pictures
       - name: Brightness temperatures (Himawari-9)
         continue-on-error: true
         timeout-minutes: 5
@@ -69,17 +69,12 @@ jobs:
         timeout-minutes: 5
         working-directory: atmos/pipeline
         run: python himawari_rgb.py --out "$GITHUB_WORKSPACE/site"
-      - name: Global HD Satellite Mosaic (Meteosat-9, Himawari-9, GOES-18, GOES-19)
-        continue-on-error: true
-        timeout-minutes: 8
-        working-directory: atmos/pipeline
-        run: python global_sat.py --out "$GITHUB_WORKSPACE/site" --msg-cache "$RUNNER_TEMP/msg_disk.npz"
       - name: Anything to publish
         id: check
         run: |
           if ls site/*/index.json >/dev/null 2>&1; then
             touch site/.nojekyll
-            echo '<!doctype html><title>atmos-satellite</title><p>Data for <a href="https://github.com/gowthamgta/Atmos">AtmosIQ</a>: bt-h9/index.json (Himawari-9 temperatures), rgb-h9/index.json (our own pictures), rgb-msg/index.json, bt/index.json (Meteosat), rgb-global/index.json, bt-global/index.json.' > site/index.html
+            echo '<!doctype html><title>atmos-satellite</title><p>Data for <a href="https://github.com/gowthamgta/Atmos">AtmosIQ</a>: bt-h9/index.json (Himawari-9 temperatures), rgb-h9/index.json (1 km South India products), rgb-msg/index.json (Meteosat-9 1.25 km), bt/index.json (Meteosat temperatures).' > site/index.html
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::nothing to publish"
